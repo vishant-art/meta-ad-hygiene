@@ -16,20 +16,20 @@ What to check on every Meta ad before it goes live, and what to do when many ads
 ## Inputs needed
 
 - The ad IDs or ad set ID you are about to publish or have just published.
-- An access token in `META_ACCESS_TOKEN` with `ads_read` for the checks (`ads_management` to create ads).
+- An access token in `META_ACCESS_TOKEN` with `ads_read` for the checks (`ads_management` to create ads). The script calls Graph API v21.0; set `META_API_VERSION` (for example `v22.0`) to use another version.
 - For partnership ads: the creator's Instagram handle and the post or reel.
 
 ## Part 1. Turn off every Advantage+ creative AI feature
 
 Meta's Advantage+ creative features rewrite text, add AI-made images and video, pull "highlights" from the website, add music and make variations. Turn all of them off.
 
-Why: they add text and claims the brand never approved. In one case, "website highlights" pulled "4.9 out of 5 from 328 verified reviews" and "clinically proven" from a brand's site and showed them in the ad. In another, "Apply all selling points" wrote new ad text the client had not seen.
+Why: they add text and claims the brand never approved. In one case, "website highlights" pulled a star rating with a review count and the words "clinically proven" from a brand's site and showed them in the ad. In another, "Apply all selling points" wrote new ad text the client had not seen.
 
 ### By API
 
-1. Build the OPT_OUT spec from a live ad's creative, so you get the full current feature list (often 80 or more keys):
+1. Build the OPT_OUT spec from a live ad's creative, so you get the full current feature list (it can run to dozens of keys):
    `python3 scripts/check_ai_features.py --spec-from <ad id> > dof.json`
-   It sets every key to `OPT_OUT` and drops the old `standard_enhancements*` keys, which the API refuses on new creatives.
+   It sets every key to `OPT_OUT` and drops the old `standard_enhancements*` keys, which the API refuses on new creatives. If that ad returns no feature spec, the script stops with an error instead of printing an empty spec.
 2. Pass it as `degrees_of_freedom_spec` when you create the creative (`POST act_<id>/adcreatives`).
 3. If the create call fails on an unknown key, retry with the core keys: `advantage_plus_creative`, `text_optimizations`, `enhance_cta`, `image_templates`, `image_touchups`, `image_brightness_and_contrast`, `image_animation`, `image_uncrop`, `image_background_gen`, `video_auto_crop`, `video_filtering`, `inline_comment`, `cv_transformation`, `ads_with_benefits`, `site_extensions`, `product_extensions`, `description_automation`, `add_text_overlay`, `text_translation`, `media_type_automation`, `adapt_to_placement`, `music_generation`, `show_summary`, `show_destination_blurbs`, `reveal_details_over_time`.
 4. Verify after creating: `python3 scripts/check_ai_features.py --ads <id> <id>` or `--adset <id>`. Exit code 1 means a feature is on.
@@ -78,7 +78,7 @@ Known blocks:
 
 When many ads are rejected on the same day:
 
-1. **Group first.** Pull rejected ads with `ad_review_feedback` and `issues_info` (the `meta-api-safe-ops` pull script saves them in `ads_with_issues.json`). Group by reason text.
+1. **Group first.** Pull rejected ads with `ad_review_feedback` and `issues_info` (the [`meta-api-safe-ops`](https://github.com/vishant-art/meta-api-safe-ops) pull script saves them in `ads_with_issues.json`). Group by reason text.
    Why: one rights-holder report can reject many ads at once, including your own statics that share a clip, a song or a frame. Look for one sweep before blaming one creative.
 2. **Pause weak ads before appealing.** Decide which rejected ads are worth keeping on recent sales. Pause the rest first.
    Why: an approved appeal relaunches the ad as it was. You do not want a weak ad back at full budget.
@@ -92,7 +92,7 @@ When many ads are rejected on the same day:
 | Rule | Why |
 |---|---|
 | All AI creative features OPT_OUT, verified by API | Meta adds unapproved text and claims and turns features back on |
-| Site links and website highlights off | They pulled fake review and "clinically proven" claims from a site |
+| Site links and website highlights off | They pulled review and "clinically proven" claims from a site into the ad |
 | Manual music, then listen | Auto music put the wrong song on several ads |
 | Partnership ads via the request flow | Ad codes are optional; the API path is narrower than Ads Manager |
 | Group rejections before acting | One rights-holder report can hit many ads at once |
@@ -121,4 +121,4 @@ Example: you launch 4 new video ads by API in a paused ad set.
 
 ## Check the feature list against Meta
 
-Meta adds and renames Advantage+ creative features often. The fallback list in the script was correct on the accounts we ran in late 2026. Before you rely on it, read one live ad's `degrees_of_freedom_spec` and compare it with Meta's current Marketing API docs. A feature missing from the list stays on without any warning.
+Meta adds and renames Advantage+ creative features often. The core key list in Part 1 step 3 was accepted on the accounts we ran in late 2026. Before you rely on it, read one live ad's `degrees_of_freedom_spec` and compare it with Meta's current Marketing API docs. A feature missing from the list stays on without any warning.

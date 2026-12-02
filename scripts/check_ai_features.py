@@ -56,6 +56,9 @@ def main():
 
     if a.spec_from:
         spec = features(get(token, a.spec_from, fields="creative{degrees_of_freedom_spec}"))
+        if not spec:
+            sys.exit("ERROR: ad %s returned no feature spec. Pick another live ad that was made with "
+                     "Advantage+ creative options, or use the core key list in SKILL.md." % a.spec_from)
         off = {k: {"enroll_status": "OPT_OUT"} for k in spec if not k.startswith(REFUSED)}
         dropped = [k for k in spec if k.startswith(REFUSED)]
         print(json.dumps({"creative_features_spec": off}, indent=1))
